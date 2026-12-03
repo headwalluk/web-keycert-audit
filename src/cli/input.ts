@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { text as readStreamText } from 'node:stream/consumers';
-import { parseTarget, readTargetLines, type Target } from '../targets.js';
+import { parseTarget, readTargetLines, redactCredentials, type Target } from '../targets.js';
 
 export const STDIN_PATH = '-';
 
@@ -54,7 +54,7 @@ export async function collectTargets(
         if (parsed.ok) {
           collected.entries.push({ kind: 'target', target: parsed.target });
         } else {
-          collected.entries.push({ kind: 'invalid', input: line.text, problem: `line ${line.lineNumber}: ${parsed.problem}` });
+          collected.entries.push({ kind: 'invalid', input: redactCredentials(line.text), problem: `line ${line.lineNumber}: ${parsed.problem}` });
         }
       }
     } catch (error) {

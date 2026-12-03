@@ -23,12 +23,22 @@ export interface InputLine {
   text: string;
 }
 
+/** Userinfo in a URL or bare host: everything before an '@' that precedes the first '/', '?' or '#'. */
+const USERINFO_PATTERN = /^((?:[a-z][a-z0-9+.-]*:\/\/)?)[^/?#@\s]*@/i;
+const REDACTED_USERINFO = '[credentials removed]';
+
+/** Replaces any user name and password in a target with a placeholder, so it can be shown or stored. */
+export function redactCredentials(text: string): string {
+  return text.replace(USERINFO_PATTERN, `$1${REDACTED_USERINFO}@`);
+}
+
 /** Parses one target: https://host[:port][/path], http://…, host, host:port or an IPv6 literal. */
 export function parseTarget(input: string): TargetParse {
   const text = input.trim();
   if (text === '') {
     return { ok: false, problem: 'empty target' };
   }
+  const shown = redactCredentials(text);
 
   let urlText: string;
   if (isIpAddress(text) && text.includes(':')) {
@@ -42,13 +52,13 @@ export function parseTarget(input: string): TargetParse {
   const url = URL.canParse(urlText) ? new URL(urlText) : null;
   let result: TargetParse;
   if (url === null) {
-    result = { ok: false, problem: `"${text}" isn't a host name or URL` };
+    result = { ok: false, problem: `"${shown}" isn't a host name or URL` };
   } else if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    result = { ok: false, problem: `"${text}" uses ${url.protocol.slice(0, -1)}://; only https:// and http:// are audited` };
+    result = { ok: false, problem: `"${shown}" uses ${url.protocol.slice(0, -1)}://; only https:// and http:// are audited` };
   } else if (url.username !== '' || url.password !== '') {
-    result = { ok: false, problem: `"${text}" contains credentials; remove them` };
+    result = { ok: false, problem: `"${shown}" contains credentials; remove them` };
   } else if (url.hostname === '') {
-    result = { ok: false, problem: `"${text}" has no host name` };
+    result = { ok: false, problem: `"${shown}" has no host name` };
   } else {
     const isHttp = url.protocol === 'http:';
     const givenPort = url.port === '' ? null : Number(url.port);
@@ -60,7 +70,7 @@ export function parseTarget(input: string): TargetParse {
     }
     const host = url.hostname.replace(/^\[(.*)\]$/, '$1').toLowerCase();
     if (port < 1 || port > MAX_PORT) {
-      result = { ok: false, problem: `"${text}" has an invalid port` };
+      result = { ok: false, problem: `"${shown}" has an invalid port` };
     } else {
       result = { ok: true, target: { input: text, host, port, path: `${url.pathname}${url.search}`, wasHttpUrl: isHttp } };
     }

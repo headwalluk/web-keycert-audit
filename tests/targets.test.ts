@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { formatHostPort, parseTarget, readTargetLines, type Target } from '../src/targets.js';
+import { formatHostPort, parseTarget, readTargetLines, redactCredentials, type Target } from '../src/targets.js';
 
 /** Parses a target, failing the test when it doesn't parse. */
 function parsed(input: string): Target {
@@ -41,6 +41,24 @@ describe('parseTarget', () => {
       const result = parseTarget(input);
       assert.equal(result.ok, false, `expected ${input} to be rejected`);
     }
+  });
+});
+
+describe('redactCredentials', () => {
+  test('user names and passwords are removed, with or without a scheme', () => {
+    assert.equal(redactCredentials('https://admin:s3cret@example.com/path'), 'https://[credentials removed]@example.com/path');
+    assert.equal(redactCredentials('admin:s3cret@example.com'), '[credentials removed]@example.com');
+    assert.equal(redactCredentials('ftp://user@example.com/'), 'ftp://[credentials removed]@example.com/');
+  });
+
+  test('an @ in the path or query is left alone', () => {
+    assert.equal(redactCredentials('https://example.com/@team?mail=a@example.org'), 'https://example.com/@team?mail=a@example.org');
+  });
+
+  test('a rejected target never repeats its password', () => {
+    const result = parseTarget('https://admin:s3cret@example.com/');
+    assert.equal(result.ok, false);
+    assert.equal(result.ok ? '' : result.problem.includes('s3cret'), false);
   });
 });
 

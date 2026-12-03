@@ -86,13 +86,15 @@ describe('CLI audit runs', () => {
       `https://localhost:${modern.port}/`,
       `https://localhost:${modern.port}/about`,
       'ftp://example.com',
+      'https://admin:s3cret@example.org/',
       `http://localhost:${modern.port}/`,
       '',
     ].join('\n');
     const run = await audit(['--json', '--input', '-'], list);
     assert.equal(run.exitCode, 3);
     const document = JSON.parse(run.stdout) as { endpoints: { index: number; inputs: string[]; status: string; error: { code: string } | null; findings: { id: string }[] }[] };
-    assert.equal(document.endpoints.length, 2);
+    assert.equal(document.endpoints.length, 3);
+    assert.equal(run.stdout.includes('s3cret'), false);
     const [audited, invalid] = document.endpoints;
     assert.deepEqual(audited?.inputs, [`https://localhost:${modern.port}/`, `https://localhost:${modern.port}/about`, `http://localhost:${modern.port}/`]);
     assert.equal(audited?.findings[0]?.id, 'input.http_url');
