@@ -1,4 +1,5 @@
 import type { LogLevel } from './config.js';
+import { escapeForTerminal } from './escape.js';
 
 type Severity = LogLevel | 'error';
 
@@ -32,7 +33,7 @@ export function createLogger(options: LoggerOptions): Logger {
   const write = (severity: Severity, message: string, details?: Record<string, unknown>): void => {
     if (SEVERITY_ORDER[severity] >= threshold) {
       const suffix = details === undefined ? '' : ` ${serialiseDetails(details)}`;
-      console.error(`${new Date().toISOString()} ${severity.padEnd(5)} [${options.tag}] ${message}${suffix}`);
+      console.error(escapeForTerminal(`${new Date().toISOString()} ${severity.padEnd(5)} [${options.tag}] ${message}${suffix}`));
     }
   };
 

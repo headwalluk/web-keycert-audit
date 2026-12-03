@@ -114,6 +114,17 @@ describe('CLI audit runs', () => {
     assert.match(run.stdout, /# run: 2 endpoints · 1 post-quantum ready · 1 not ready · 0 not audited · 0 fail · 1 warn\n$/);
   });
 
+  test('control characters in targets never reach the terminal raw', async () => {
+    const hostile = 'https://\u001b[2Jexample.com/';
+    const listed = await audit(['--input', '-'], `${hostile}\n`);
+    assert.equal(listed.exitCode, 3);
+    assert.equal(listed.stdout.includes('\u001b'), false);
+    assert.match(listed.stdout, /\\x1b\[2Jexample\.com/);
+    const argued = await audit([hostile]);
+    assert.equal(argued.exitCode, 4);
+    assert.equal(argued.stderr.includes('\u001b'), false);
+  });
+
   test('an empty --input list is a usage error', async () => {
     const run = await audit(['--input', '-'], '# nothing here\n');
     assert.equal(run.exitCode, 4);

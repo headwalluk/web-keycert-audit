@@ -1,6 +1,7 @@
 import { FINDING_CATALOGUE, SECTIONS, type Finding, type Grade, type Section } from '../audit/catalogue.js';
 import type { EndpointResult } from '../audit/result.js';
 import type { RunSummary } from '../audit/summary.js';
+import { escapeForTerminal } from '../escape.js';
 import { formatHostPort } from '../targets.js';
 
 const ANSI = {
@@ -32,9 +33,9 @@ function findingLines(finding: Finding, colour: boolean): string[] {
   const prefix = finding.id.split('.')[0] ?? '';
   const label = `(${prefix}) ${FINDING_CATALOGUE[finding.id].label}`.padEnd(LABEL_WIDTH);
   const tag = paint(`[${finding.grade}]`, GRADE_COLOURS[finding.grade], colour);
-  const lines = [`${label}${tag} ${finding.message}`];
+  const lines = [`${label}${tag} ${escapeForTerminal(finding.message)}`];
   if (finding.remediation !== null) {
-    lines.push(`${REMEDIATION_INDENT}${finding.remediation}`);
+    lines.push(`${REMEDIATION_INDENT}${escapeForTerminal(finding.remediation)}`);
   }
   return lines;
 }
@@ -54,15 +55,15 @@ function pqVerdictText(result: EndpointResult, colour: boolean): string {
 
 /** Renders one endpoint as an ssh-audit style report, ending with a blank line. */
 export function renderEndpoint(result: EndpointResult, options: TextOptions): string {
-  const where = result.host === null || result.port === null ? (result.inputs[0] ?? '') : formatHostPort(result.host, result.port);
+  const where = escapeForTerminal(result.host === null || result.port === null ? (result.inputs[0] ?? '') : formatHostPort(result.host, result.port));
   const address = result.address === null || result.address === result.host ? '' : ` (${result.address})`;
   const lines = [paint(`# ${options.toolName} ${options.toolVersion}: ${where}${address}`, ANSI.bold, options.colour)];
   if (result.inputs.length > 1) {
-    lines.push(`# inputs: ${result.inputs.join(', ')}`);
+    lines.push(`# inputs: ${escapeForTerminal(result.inputs.join(', '))}`);
   }
 
   if (result.status === 'error' && result.error !== null) {
-    lines.push('', `(error) ${result.error.code}`.padEnd(LABEL_WIDTH) + `${paint('[fail]', ANSI.red, options.colour)} ${result.error.message}`);
+    lines.push('', `(error) ${result.error.code}`.padEnd(LABEL_WIDTH) + `${paint('[fail]', ANSI.red, options.colour)} ${escapeForTerminal(result.error.message)}`);
     lines.push('', `# summary: not audited (${result.error.code})`);
   } else {
     let currentSection: Section | null = null;

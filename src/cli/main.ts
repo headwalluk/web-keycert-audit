@@ -1,6 +1,7 @@
 import { planEndpoints, type AuditPlan } from '../audit/plan.js';
 import { ConfigError, loadConfigFromProcess, type Config } from '../config.js';
 import { environmentProblem, readEnvironment, type EnvironmentFacts } from '../environment.js';
+import { escapeForTerminal } from '../escape.js';
 import { createLogger } from '../logger.js';
 import { EXIT_CODES, type ExitCode } from './exit-codes.js';
 import { HELP_TEXT } from './help.js';
@@ -11,7 +12,7 @@ import { TOOL_NAME, readToolVersion } from './version.js';
 /** Writes one message per line to stderr, prefixed with the tool name. */
 function reportProblems(problems: string[]): void {
   for (const problem of problems) {
-    process.stderr.write(`${TOOL_NAME}: ${problem}\n`);
+    process.stderr.write(`${TOOL_NAME}: ${escapeForTerminal(problem)}\n`);
   }
 }
 

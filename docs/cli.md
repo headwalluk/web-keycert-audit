@@ -73,6 +73,10 @@ The report (text, JSON or NDJSON) goes to stdout. Usage errors, diagnostics and 
 interruption notice go to stderr. Text reports appear in input order even though
 endpoints are audited in parallel.
 
+In text output and on stderr, control characters and bidirectional-text overrides from
+targets or from servers are shown escaped (`\x1b`, `\u202e`), so a hostile list or
+header can't rewrite the terminal. JSON output is unchanged: JSON escaping already covers it.
+
 ## Exit codes
 
 | Code | Name | Meaning |
