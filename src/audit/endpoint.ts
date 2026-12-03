@@ -129,7 +129,9 @@ async function auditConnected(
 ): Promise<EndpointResult | null> {
   const outcomes = await runProbes(connection, logger);
   let headers: HeadResult | null = null;
-  if (outcomes !== null && options.http) {
+  if (outcomes !== null && options.http && !connection.baseline.authorized) {
+    headers = { ok: false, kind: 'untrusted', message: connection.baseline.authorizationError ?? 'certificate not trusted' };
+  } else if (outcomes !== null && options.http) {
     headers = await requestHeaders({
       address: connection.address,
       port: plan.port,

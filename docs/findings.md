@@ -229,14 +229,18 @@ in the WebPKI". This will be graded once they do.
 
 ### `http.hsts`
 
-One `HEAD` request to the first input's path (`GET` if `HEAD` gets 405), redirects not
-followed. Left out with `--no-http`.
+One `HEAD` request to the first input's path, without its query string (`GET` if `HEAD`
+gets 405), redirects not followed. Left out with `--no-http`.
+
+The request is only made over a verified connection. If the certificate isn't trusted for
+the name, no request is sent: browsers ignore HSTS on such connections (RFC 6797 section
+8.1), so there is nothing meaningful to grade.
 
 | Grade | When |
 |---|---|
 | `pass` | `Strict-Transport-Security` with `max-age` of at least one year |
 | `warn` | The header is missing, or `max-age` is under a year or malformed |
-| `info` | The request failed, so it couldn't be determined |
+| `info` | Not checked because the certificate isn't trusted (`error: "untrusted"`), or the request failed |
 
 - `detail`: `{ status, method, header, location, max_age, include_subdomains, preload, error }`.
   Every key is always present; `error` is the failure kind when the request failed,

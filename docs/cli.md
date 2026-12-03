@@ -11,7 +11,7 @@ web-keycert-audit [options] --input <file|->
 |---|---|---|
 | Host | `example.com` | Port 443, path `/` |
 | Host and port | `example.com:8443` | |
-| HTTPS URL | `https://example.com:8443/shop/` | The path is used only for the HSTS request |
+| HTTPS URL | `https://example.com:8443/shop/` | The path is used only for the HSTS request; any query string is dropped |
 | HTTP URL | `http://example.com/` | Audited over HTTPS on port 443, or on the given port if it isn't 80. A finding (`input.http_url`) notes it |
 | IPv4 | `192.0.2.10` | No SNI is sent unless `--sni` is given |
 | IPv6 | `2001:db8::1`, `[2001:db8::1]:8443` | Brackets are needed to give a port |

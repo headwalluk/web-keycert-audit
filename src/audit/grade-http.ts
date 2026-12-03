@@ -31,7 +31,15 @@ export function parseHsts(value: string): HstsPolicy {
 /** http.hsts: one HEAD (or GET) to the first input's path, redirects not followed. */
 export function gradeHsts(result: HeadResult): Finding {
   let finding: Finding;
-  if (!result.ok) {
+  if (!result.ok && result.kind === 'untrusted') {
+    finding = {
+      id: 'http.hsts',
+      grade: 'info',
+      message: `not checked: the certificate isn't trusted for this name (${result.message}), and browsers ignore HSTS on such connections`,
+      detail: { status: null, method: null, header: null, location: null, max_age: null, include_subdomains: false, preload: false, error: result.kind },
+      remediation: null,
+    };
+  } else if (!result.ok) {
     finding = {
       id: 'http.hsts',
       grade: 'info',

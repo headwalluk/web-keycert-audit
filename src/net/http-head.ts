@@ -18,7 +18,7 @@ export interface HeadRequest {
 
 export type HeadResult =
   | { ok: true; method: 'HEAD' | 'GET'; status: number; hsts: string | null; location: string | null }
-  | { ok: false; kind: FailureKind; message: string };
+  | { ok: false; kind: FailureKind | 'untrusted'; message: string };
 
 const METHOD_NOT_ALLOWED = 405;
 const HTTPS_DEFAULT_PORT = 443;
@@ -68,7 +68,8 @@ function send(method: 'HEAD' | 'GET', request: HeadRequest): Promise<HeadResult>
         connection: 'close',
       },
       agent: false,
-      rejectUnauthorized: false,
+      // Unlike the probes, this request carries a path, so it is only sent to a verified server.
+      rejectUnauthorized: true,
       ...(servername === undefined ? {} : { servername }),
       ...(request.ca === undefined ? {} : { ca: request.ca }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
@@ -88,7 +89,7 @@ function send(method: 'HEAD' | 'GET', request: HeadRequest): Promise<HeadResult>
   });
 }
 
-/** Requests the path with HEAD, retrying with GET when HEAD gets 405. Redirects are not followed. */
+/** Requests the path with HEAD over a verified connection, retrying with GET when HEAD gets 405. Redirects are not followed. */
 export async function requestHeaders(request: HeadRequest): Promise<HeadResult> {
   const headResult = await send('HEAD', request);
   let result = headResult;

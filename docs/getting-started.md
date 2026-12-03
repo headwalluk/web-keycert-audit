@@ -91,6 +91,7 @@ Every option is described in the [command-line reference](cli.md).
 
 For each endpoint: one DNS lookup, twelve TLS handshakes made one at a time (a thirteenth
 for servers that only speak TLS 1.0 or 1.1; no data is sent over them), and one HTTP
-`HEAD` request to the path you gave, with a
-`User-Agent: web-keycert-audit/<version>` header. Redirects aren't followed. Nothing else
-leaves the machine, and nothing is stored.
+`HEAD` request to the path you gave (without its query string), with a
+`User-Agent: web-keycert-audit/<version>` header. That request is only sent if the
+certificate is trusted for the name. Redirects aren't followed. Nothing else leaves the
+machine, and nothing is stored.

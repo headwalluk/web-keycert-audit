@@ -241,6 +241,23 @@ describe('auditEndpoint: HSTS', () => {
     assert.equal(running.requests.filter((method) => !method.startsWith('tls-error')).length, 0);
   });
 
+  test('no HTTP request is sent when the certificate is not trusted for the name', async () => {
+    for (const leaf of ['leaf-wrong-name', 'leaf-self-signed'] as const) {
+      const running = await server({ leaf });
+      const result = await audit(plan(running.port));
+      const hsts = finding(result, 'http.hsts');
+      assert.equal(hsts.grade, 'info', leaf);
+      assert.match(hsts.message, /^not checked: the certificate isn't trusted/, leaf);
+      assert.deepEqual(running.urls, [], leaf);
+    }
+  });
+
+  test('the HSTS request uses the path without the query string', async () => {
+    const running = await server();
+    await audit(plan(running.port, { path: '/account/' }));
+    assert.deepEqual(running.urls, ['/account/']);
+  });
+
   test('an http:// input adds an informational note', async () => {
     const running = await server();
     const result = await audit(plan(running.port, { hasHttpInput: true }));

@@ -19,7 +19,7 @@ describe('parseTarget', () => {
     const target = parsed('https://www.example.com:4443/shop/?page=2');
     assert.equal(target.host, 'www.example.com');
     assert.equal(target.port, 4443);
-    assert.equal(target.path, '/shop/?page=2');
+    assert.equal(target.path, '/shop/');
   });
 
   test('IPv6 literals work bare, bracketed and in URLs', () => {

@@ -10,7 +10,7 @@ export interface Target {
   /** Lower-case host name, or a bare IP address (no brackets). */
   host: string;
   port: number;
-  /** Path and query for the HSTS request, starting with '/'. */
+  /** Path for the HSTS request, starting with '/'. The query string is dropped so tokens in it are never sent. */
   path: string;
   /** True when the input was an http:// URL, audited over HTTPS. */
   wasHttpUrl: boolean;
@@ -72,7 +72,7 @@ export function parseTarget(input: string): TargetParse {
     if (port < 1 || port > MAX_PORT) {
       result = { ok: false, problem: `"${shown}" has an invalid port` };
     } else {
-      result = { ok: true, target: { input: text, host, port, path: `${url.pathname}${url.search}`, wasHttpUrl: isHttp } };
+      result = { ok: true, target: { input: text, host, port, path: url.pathname, wasHttpUrl: isHttp } };
     }
   }
   return result;

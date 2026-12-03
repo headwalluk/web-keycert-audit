@@ -102,6 +102,13 @@ describe('CLI audit runs', () => {
     assert.equal(invalid?.error?.code, 'invalid_target');
   });
 
+  test('a query string in a target URL is never sent', async () => {
+    const run = await audit([`https://localhost:${modern.port}/login?token=s3cret`]);
+    assert.equal(run.exitCode, 0, run.stderr);
+    assert.equal(modern.urls.some((url) => url.includes('s3cret')), false);
+    assert.ok(modern.urls.includes('/login'));
+  });
+
   test('several endpoints in text end with a run summary line', async () => {
     const run = await audit([`localhost:${modern.port}`, `localhost:${classical.port}`]);
     assert.match(run.stdout, /# run: 2 endpoints · 1 post-quantum ready · 1 not ready · 0 not audited · 0 fail · 1 warn\n$/);
