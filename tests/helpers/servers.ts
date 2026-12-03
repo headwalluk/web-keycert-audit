@@ -27,7 +27,7 @@ export interface TestServerOptions {
   ciphers?: string;
   honorCipherOrder?: boolean;
   /** Strict-Transport-Security value to send; null sends none. */
-  hsts?: string | null;
+  hsts?: string | string[] | null;
   /** Answer HEAD with 405 so the client falls back to GET. */
   rejectHead?: boolean;
   /** Status code for every response (default 200). */
@@ -86,7 +86,7 @@ export async function startTlsServer(options: TestServerOptions = {}): Promise<R
     if (options.rejectHead === true && request.method === 'HEAD') {
       response.writeHead(405).end();
     } else {
-      const headers: Record<string, string> = { 'content-type': 'text/plain' };
+      const headers: Record<string, string | string[]> = { 'content-type': 'text/plain' };
       if (options.hsts !== undefined && options.hsts !== null) {
         headers['strict-transport-security'] = options.hsts;
       }

@@ -17,13 +17,27 @@ function gradeOnly(grade: Finding['grade']): Finding {
 
 describe('parseHsts', () => {
   test('reads max-age, includeSubDomains and preload in any case and order', () => {
-    assert.deepEqual(parseHsts('max-age=63072000; includeSubDomains; preload'), { maxAge: 63_072_000, includeSubDomains: true, preload: true });
-    assert.deepEqual(parseHsts('Preload;MAX-AGE="31536000"'), { maxAge: 31_536_000, includeSubDomains: false, preload: true });
+    assert.deepEqual(parseHsts('max-age=63072000; includeSubDomains; preload'), { maxAge: 63_072_000, includeSubDomains: true, preload: true, problem: null });
+    assert.deepEqual(parseHsts('Preload;MAX-AGE="31536000"'), { maxAge: 31_536_000, includeSubDomains: false, preload: true, problem: null });
+    assert.equal(parseHsts('max-age=31536000; ; unknown="a;b"').problem, null);
   });
 
-  test('a malformed max-age is treated as missing', () => {
-    assert.equal(parseHsts('max-age=one-year').maxAge, null);
-    assert.equal(parseHsts('includeSubDomains').maxAge, null);
+  test('any problem makes the whole header invalid', () => {
+    const cases: [string, RegExp][] = [
+      ['max-age=one-year', /not a number/],
+      ['includeSubDomains', /no max-age/],
+      ['max-age=60; max-age=31536000', /max-age appears more than once/],
+      ['max-age=31536000; includeSubDomains; includesubdomains', /appears more than once/],
+      ['max-age=31536000=1', /malformed value/],
+      ['max-age=31536000, max-age=60', /malformed value/],
+      ['max-age=31536000; includeSubDomains=yes', /takes no value/],
+      ['max-age="315"36000"', /malformed value/],
+    ];
+    for (const [header, expected] of cases) {
+      const policy = parseHsts(header);
+      assert.match(policy.problem ?? '', expected, header);
+      assert.deepEqual([policy.maxAge, policy.includeSubDomains], [null, false], header);
+    }
   });
 });
 

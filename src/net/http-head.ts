@@ -29,18 +29,9 @@ function hostHeader(host: string, port: number): string {
   return port === HTTPS_DEFAULT_PORT ? name : `${name}:${port}`;
 }
 
-/** Returns a single header value, joining repeated headers. */
+/** Returns the first value of a header; browsers act only on the first Strict-Transport-Security header. */
 function headerValue(response: IncomingMessage, name: string): string | null {
-  const value = response.headers[name];
-  let result: string | null;
-  if (value === undefined) {
-    result = null;
-  } else if (Array.isArray(value)) {
-    result = value.join(', ');
-  } else {
-    result = value;
-  }
-  return result;
+  return response.headersDistinct[name]?.[0] ?? null;
 }
 
 /** Sends one request and resolves with the status and headers; the body is never read. */

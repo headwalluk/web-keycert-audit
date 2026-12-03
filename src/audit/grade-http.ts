@@ -8,24 +8,94 @@ export interface HstsPolicy {
   maxAge: number | null;
   includeSubDomains: boolean;
   preload: boolean;
+  /** Why the header is invalid (browsers then ignore it), or null when it is valid. */
+  problem: string | null;
 }
 
-/** Parses a Strict-Transport-Security value; maxAge is null when missing or malformed. */
-export function parseHsts(value: string): HstsPolicy {
-  const policy: HstsPolicy = { maxAge: null, includeSubDomains: false, preload: false };
-  for (const rawDirective of value.split(';')) {
-    const [rawName = '', rawValue = ''] = rawDirective.split('=', 2);
-    const name = rawName.trim().toLowerCase();
-    const directiveValue = rawValue.trim().replace(/^"(.*)"$/, '$1');
-    if (name === 'max-age' && /^\d+$/.test(directiveValue)) {
-      policy.maxAge = Number(directiveValue);
-    } else if (name === 'includesubdomains') {
-      policy.includeSubDomains = true;
-    } else if (name === 'preload') {
-      policy.preload = true;
+const TOKEN_PATTERN = /^[!#$%&'*+.^_`|~0-9a-z-]+$/i;
+const QUOTED_STRING_PATTERN = /^"((?:[^"\\]|\\.)*)"$/;
+const DIGITS_PATTERN = /^\d+$/;
+const VALUELESS_DIRECTIVES = new Set(['includesubdomains', 'preload']);
+
+/** Splits a header value on ';' outside quoted strings. */
+function splitDirectives(value: string): string[] {
+  const directives: string[] = [];
+  let current = '';
+  let isQuoted = false;
+  let isEscaped = false;
+  for (const character of value) {
+    if (character === ';' && !isQuoted) {
+      directives.push(current);
+      current = '';
+      continue;
+    }
+    current += character;
+    if (isEscaped) {
+      isEscaped = false;
+    } else if (character === '\\' && isQuoted) {
+      isEscaped = true;
+    } else if (character === '"') {
+      isQuoted = !isQuoted;
     }
   }
-  return policy;
+  directives.push(current);
+  return directives;
+}
+
+/** Reads a directive value: a token or a quoted string, or null when malformed. */
+function directiveValueOf(text: string): string | null {
+  const quoted = QUOTED_STRING_PATTERN.exec(text);
+  let value: string | null = null;
+  if (TOKEN_PATTERN.test(text)) {
+    value = text;
+  } else if (quoted !== null) {
+    value = (quoted[1] ?? '').replace(/\\(.)/g, '$1');
+  }
+  return value;
+}
+
+/** Parses a Strict-Transport-Security value strictly (RFC 6797 section 6.1); any problem invalidates the whole header. */
+export function parseHsts(value: string): HstsPolicy {
+  const seen = new Set<string>();
+  let maxAge: number | null = null;
+  let problem: string | null = null;
+  for (const rawDirective of splitDirectives(value)) {
+    const directive = rawDirective.trim();
+    if (directive === '') {
+      continue;
+    }
+    const equalsAt = directive.indexOf('=');
+    const name = (equalsAt === -1 ? directive : directive.slice(0, equalsAt)).trim().toLowerCase();
+    const valueText = equalsAt === -1 ? null : directive.slice(equalsAt + 1).trim();
+    const directiveValue = valueText === null ? null : directiveValueOf(valueText);
+    if (!TOKEN_PATTERN.test(name)) {
+      problem = `malformed directive "${directive}"`;
+    } else if (seen.has(name)) {
+      problem = `${name} appears more than once`;
+    } else if (valueText !== null && directiveValue === null) {
+      problem = `malformed value in "${directive}"`;
+    } else if (name === 'max-age' && (directiveValue === null || !DIGITS_PATTERN.test(directiveValue))) {
+      problem = 'max-age is not a number of seconds';
+    } else if (VALUELESS_DIRECTIVES.has(name) && valueText !== null) {
+      problem = `${name} takes no value`;
+    } else if (name === 'max-age') {
+      maxAge = Number(directiveValue);
+    }
+    if (problem !== null) {
+      break;
+    }
+    seen.add(name);
+  }
+  if (problem === null && !seen.has('max-age')) {
+    problem = 'no max-age';
+  }
+  const isValid = problem === null;
+  return {
+    maxAge: isValid ? maxAge : null,
+    includeSubDomains: isValid && seen.has('includesubdomains'),
+    preload: isValid && seen.has('preload'),
+    problem,
+  };
 }
 
 /** http.hsts: one HEAD (or GET) to the first input's path, redirects not followed. */
@@ -67,7 +137,9 @@ export function gradeHsts(result: HeadResult): Finding {
       preload: policy.preload,
       error: null,
     };
-    if (policy.maxAge === null || policy.maxAge < ONE_YEAR_SECONDS) {
+    if (policy.problem !== null) {
+      finding = { id: 'http.hsts', grade: 'warn', message: `${result.hsts} (invalid: ${policy.problem}; browsers ignore it)`, detail, remediation: `Send one Strict-Transport-Security header: ${RECOMMENDED_HSTS}` };
+    } else if (policy.maxAge === null || policy.maxAge < ONE_YEAR_SECONDS) {
       finding = { id: 'http.hsts', grade: 'warn', message: `${result.hsts} (max-age under one year)`, detail, remediation: `Send Strict-Transport-Security: ${RECOMMENDED_HSTS}` };
     } else {
       finding = { id: 'http.hsts', grade: 'pass', message: result.hsts, detail, remediation: null };

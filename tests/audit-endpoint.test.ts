@@ -227,6 +227,20 @@ describe('auditEndpoint: HSTS', () => {
     assert.equal(finding(result, 'http.hsts').grade, 'warn');
   });
 
+  test('a duplicated max-age invalidates the header', async () => {
+    const running = await server({ hsts: 'max-age=60; max-age=31536000' });
+    const hsts = finding(await audit(plan(running.port)), 'http.hsts');
+    assert.equal(hsts.grade, 'warn');
+    assert.match(hsts.message, /invalid: max-age appears more than once/);
+  });
+
+  test('only the first of several headers counts', async () => {
+    const running = await server({ hsts: ['max-age=60', 'max-age=31536000'] });
+    const hsts = finding(await audit(plan(running.port)), 'http.hsts');
+    assert.equal(hsts.grade, 'warn');
+    assert.match(hsts.message, /^max-age=60 \(max-age under one year\)/);
+  });
+
   test('HEAD answered with 405 falls back to GET', async () => {
     const running = await server({ rejectHead: true });
     const result = await audit(plan(running.port));
