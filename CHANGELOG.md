@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
 ### Added
 
 - Command-line options and `WEB_KEYCERT_AUDIT_*` environment variables, with every
@@ -19,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Protocol checks for TLS 1.3, 1.2, 1.1 and 1.0, and the negotiated cipher.
 - Certificate checks: key, signature, issuer, expiry, name match, chain, and a
   post-quantum signature placeholder.
-- HSTS check with one HEAD request (GET when HEAD is refused).
+- HSTS check with one HEAD request (GET when HEAD is refused), sent only over a verified
+  connection and without the URL's query string; the header is parsed strictly.
 - Text report in the style of ssh-audit, with the post-quantum verdict first in each
   summary line, and a run summary when more than one endpoint is audited.
 - `--json` (one document) and `--ndjson` (one line per endpoint as it finishes), versioned
@@ -27,5 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exit codes: 0 pass, 1 warn, 2 fail, 3 not audited, 4 usage, 130 interrupted.
 - Inputs that share an endpoint are audited once; `--concurrency` endpoints run at a time.
 - SIGINT / SIGTERM stops new work and keeps finished results.
+- URL credentials are redacted, and control characters from targets or servers are
+  escaped in terminal output.
 - Documentation in `docs/`: getting started, command line, findings, JSON output, and a
   guide for agents auditing many URLs.
+
+[Unreleased]: https://github.com/headwalluk/web-keycert-audit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/headwalluk/web-keycert-audit/releases/tag/v1.0.0
