@@ -14,20 +14,29 @@ export interface ProbeSpec {
   ciphers?: string;
 }
 
-/** Every handshake after the baseline, run one at a time in this order. */
+export interface ProbeDefinition {
+  offer: ProbeSpec;
+  /**
+   * The group name OpenSSL reports when the offered group is used. A completed handshake
+   * that negotiated anything else (TLS 1.2 DHE or RSA key transport, say) doesn't count.
+   */
+  expectGroup?: string;
+}
+
+/** Every handshake after the baseline, run one at a time in this order. ML-KEM groups exist only in TLS 1.3. */
 export const PROBES = {
-  pqX25519: { groups: 'X25519MLKEM768' },
-  pqP256: { groups: 'SecP256r1MLKEM768' },
-  pqP384: { groups: 'SecP384r1MLKEM1024' },
-  x25519: { groups: 'X25519' },
-  p256: { groups: 'P-256' },
-  ffdhe13: { groups: 'ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192', minVersion: 'TLSv1.3' },
-  dhe12: { maxVersion: 'TLSv1.2', ciphers: `kDHE:${LEGACY_CIPHERS}` },
-  tls13: { minVersion: 'TLSv1.3', maxVersion: 'TLSv1.3' },
-  tls12: { minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' },
-  tls11: { minVersion: 'TLSv1.1', maxVersion: 'TLSv1.1', ciphers: LEGACY_CIPHERS },
-  tls10: { minVersion: 'TLSv1', maxVersion: 'TLSv1', ciphers: LEGACY_CIPHERS },
-} as const satisfies Record<string, ProbeSpec>;
+  pqX25519: { offer: { groups: 'X25519MLKEM768', minVersion: 'TLSv1.3' }, expectGroup: 'X25519MLKEM768' },
+  pqP256: { offer: { groups: 'SecP256r1MLKEM768', minVersion: 'TLSv1.3' }, expectGroup: 'SecP256r1MLKEM768' },
+  pqP384: { offer: { groups: 'SecP384r1MLKEM1024', minVersion: 'TLSv1.3' }, expectGroup: 'SecP384r1MLKEM1024' },
+  x25519: { offer: { groups: 'X25519' }, expectGroup: 'X25519' },
+  p256: { offer: { groups: 'P-256' }, expectGroup: 'prime256v1' },
+  ffdhe13: { offer: { groups: 'ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192', minVersion: 'TLSv1.3' } },
+  dhe12: { offer: { maxVersion: 'TLSv1.2', ciphers: `kDHE:${LEGACY_CIPHERS}` } },
+  tls13: { offer: { minVersion: 'TLSv1.3', maxVersion: 'TLSv1.3' } },
+  tls12: { offer: { minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' } },
+  tls11: { offer: { minVersion: 'TLSv1.1', maxVersion: 'TLSv1.1', ciphers: LEGACY_CIPHERS } },
+  tls10: { offer: { minVersion: 'TLSv1', maxVersion: 'TLSv1', ciphers: LEGACY_CIPHERS } },
+} as const satisfies Record<string, ProbeDefinition>;
 
 export type ProbeName = keyof typeof PROBES;
 export const PROBE_NAMES = Object.keys(PROBES) as ProbeName[];
@@ -45,11 +54,14 @@ export type Outcome =
 
 export type ProbeOutcomes = Record<ProbeName, Outcome>;
 
-/** Interprets a probe result made after a successful baseline. */
-export function outcomeOf(result: ProbeResult): Outcome {
+/** Interprets a probe result made after a successful baseline; a different negotiated group counts as refused. */
+export function outcomeOf(result: ProbeResult, expectGroup?: string): Outcome {
   let outcome: Outcome;
-  if (result.ok) {
+  if (result.ok && (expectGroup === undefined || result.handshake.group?.name === expectGroup)) {
     outcome = { state: 'accepted', handshake: result.handshake };
+  } else if (result.ok) {
+    const negotiated = result.handshake.group?.name ?? 'no ephemeral key exchange';
+    outcome = { state: 'refused', reason: `negotiated ${negotiated} (${result.handshake.protocol}) instead of ${expectGroup}` };
   } else if (result.kind === 'handshake') {
     outcome = { state: 'refused', reason: result.message };
   } else if (result.kind === 'local') {

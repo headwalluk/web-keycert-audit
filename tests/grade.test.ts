@@ -3,6 +3,8 @@ import { after, describe, test } from 'node:test';
 import { FINDING_IDS, type Finding } from '../src/audit/catalogue.js';
 import { auditEndpoint } from '../src/audit/endpoint.js';
 import { isPostQuantumSignature } from '../src/audit/grade-certificate.js';
+import { outcomeOf } from '../src/audit/probes.js';
+import type { Handshake } from '../src/net/probe.js';
 import { parseHsts } from '../src/audit/grade-http.js';
 import { worstGradeOf } from '../src/audit/grade.js';
 import { createLogger } from '../src/logger.js';
@@ -41,6 +43,23 @@ describe('isPostQuantumSignature', () => {
     assert.equal(isPostQuantumSignature('2.16.840.1.101.3.4.3.2'), false);
     assert.equal(isPostQuantumSignature('1.2.840.10045.4.3.2'), false);
     assert.equal(isPostQuantumSignature(null), false);
+  });
+});
+
+describe('outcomeOf', () => {
+  const tls12Dhe: Handshake = {
+    protocol: 'TLSv1.2', group: { name: 'DHE-2048', kind: 'dh', bits: 2048 }, cipher: 'TLS_DHE_RSA_WITH_AES_128_GCM_SHA256',
+    leaf: null, chain: [], authorized: true, authorizationError: null,
+  };
+
+  test('a handshake on a different group than the one offered counts as refused', () => {
+    const outcome = outcomeOf({ ok: true, handshake: tls12Dhe }, 'X25519MLKEM768');
+    assert.equal(outcome.state, 'refused');
+    assert.match(outcome.state === 'refused' ? outcome.reason : '', /negotiated DHE-2048 \(TLSv1\.2\) instead of X25519MLKEM768/);
+  });
+
+  test('without an expected group any completed handshake is accepted', () => {
+    assert.equal(outcomeOf({ ok: true, handshake: tls12Dhe }).state, 'accepted');
   });
 });
 

@@ -102,6 +102,22 @@ describe('auditEndpoint: key exchange', () => {
     assert.match(browser.message, /negotiated X25519, although X25519MLKEM768 is supported/);
   });
 
+  test('a TLS 1.2 RSA server is not PQ-ready just because a PQ-only offer completed over DHE', async () => {
+    const running = await server({ leaf: 'leaf-rsa', maxVersion: 'TLSv1.2' });
+    const result = await audit(plan(running.port));
+    assert.deepEqual(result.verdict, { pq_kex: false, worst_grade: 'warn' });
+    assert.equal(finding(result, 'kex.pq.x25519mlkem768').grade, 'warn');
+    assert.equal(finding(result, 'kex.pq.secp256r1mlkem768').message, 'not supported');
+  });
+
+  test('a single-group classical offer only counts when that group is negotiated', async () => {
+    const running = await server({ leaf: 'leaf-rsa', maxVersion: 'TLSv1.2', groups: 'P-384' });
+    const result = await audit(plan(running.port));
+    const classical = finding(result, 'kex.classical');
+    assert.equal(classical.grade, 'warn');
+    assert.equal(classical.message, 'neither X25519 nor P-256 accepted');
+  });
+
   test('finite-field DH is reported for an RSA server with DHE suites', async () => {
     const running = await server({ leaf: 'leaf-rsa', groups: 'X25519:P-256:ffdhe2048' });
     const result = await audit(plan(running.port));

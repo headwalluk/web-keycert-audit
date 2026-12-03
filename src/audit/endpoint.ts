@@ -5,7 +5,7 @@ import { requestHeaders, type HeadResult } from '../net/http-head.js';
 import { probe, type Handshake, type ProbeResult } from '../net/probe.js';
 import { resolveHost } from '../net/resolve.js';
 import { gradeEndpoint } from './grade.js';
-import { BROWSER_GROUPS, outcomeOf, PROBE_NAMES, PROBES, type Outcome, type ProbeOutcomes, type ProbeSpec } from './probes.js';
+import { BROWSER_GROUPS, outcomeOf, PROBE_NAMES, PROBES, type Outcome, type ProbeDefinition, type ProbeOutcomes, type ProbeSpec } from './probes.js';
 import type { EndpointErrorCode, EndpointPlan, EndpointResult } from './result.js';
 
 export interface AuditOptions {
@@ -106,12 +106,13 @@ async function runProbes(connection: Extract<Connection, { state: 'connected' }>
   const outcomes: Partial<ProbeOutcomes> = {};
   let isAborted = false;
   for (const name of PROBE_NAMES) {
-    const result = await connection.runProbe(PROBES[name]);
+    const definition: ProbeDefinition = PROBES[name];
+    const result = await connection.runProbe(definition.offer);
     if (!result.ok && result.kind === 'aborted') {
       isAborted = true;
       break;
     }
-    const outcome: Outcome = outcomeOf(result);
+    const outcome: Outcome = outcomeOf(result, definition.expectGroup);
     outcomes[name] = outcome;
     logger.debug('Probe', { probe: name, state: outcome.state });
   }
