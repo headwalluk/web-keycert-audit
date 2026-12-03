@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "web-keycert-audit",
+    "version": "<volatile>",
+    "node": "<volatile>",
+    "openssl": "<volatile>"
+  },
+  "started_at": "<volatile>",
+  "options": {
+    "timeout_s": 10,
+    "concurrency": 4,
+    "http": true,
+    "pq_fail_after": null,
+    "sni": null,
+    "connect": "127.0.0.1"
+  },
+  "finished_at": "<volatile>",
+  "interrupted": false,
+  "endpoints": [
+    {
+      "index": 0,
+      "inputs": [
+        "https://localhost:<port0>/"
+      ],
+      "host": "localhost",
+      "port": "<port0>",
+      "address": "127.0.0.1",
+      "sni": "localhost",
+      "status": "audited",
+      "error": null,
+      "duration_ms": "<volatile>",
+      "verdict": {
+        "pq_kex": true,
+        "worst_grade": "pass"
+      },
+      "negotiated": {
+        "protocol": "TLSv1.3",
+        "group": "X25519MLKEM768",
+        "cipher": "TLS_AES_256_GCM_SHA384"
+      },
+      "certificate": {
+        "subject_cn": "localhost",
+        "san": [
+          "localhost",
+          "example.test",
+          "127.0.0.1",
+          "0:0:0:0:0:0:0:1"
+        ],
+        "issuer": "Test Intermediate CA",
+        "key_type": "EC",
+        "key_size": 256,
+        "curve": "P-256",
+        "signature_algorithm": "ecdsa-with-SHA256",
+        "signature_algorithm_oid": "1.2.840.10045.4.3.2",
+        "not_before": "2026-12-03T10:37:34.000Z",
+        "not_after": "2126-11-09T10:37:34.000Z",
+        "days_remaining": "<volatile>",
+        "chain_valid": true,
+        "chain_error": null,
+        "fingerprint_sha256": "F7:9C:65:11:0B:CA:96:87:0E:CA:05:6D:17:43:1D:64:24:FC:26:15:D2:24:2F:CF:8E:4E:0B:B1:19:54:C6:27"
+      },
+      "findings": [
+        {
+          "id": "kex.browser",
+          "grade": "pass",
+          "message": "negotiated X25519MLKEM768",
+          "detail": {
+            "group": "X25519MLKEM768",
+            "protocol": "TLSv1.3"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.pq.x25519mlkem768",
+          "grade": "pass",
+          "message": "post-quantum hybrid accepted",
+          "detail": {
+            "state": "accepted",
+            "group": "X25519MLKEM768"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.pq.secp256r1mlkem768",
+          "grade": "info",
+          "message": "not supported",
+          "detail": {
+            "state": "refused",
+            "reason": "ssl/tls alert handshake failure"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.pq.secp384r1mlkem1024",
+          "grade": "info",
+          "message": "not supported",
+          "detail": {
+            "state": "refused",
+            "reason": "ssl/tls alert handshake failure"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.classical",
+          "grade": "info",
+          "message": "X25519 supported; P-256 supported",
+          "detail": {
+            "x25519": "accepted",
+            "p256": "accepted"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.ffdhe",
+          "grade": "info",
+          "message": "TLS 1.3 ffdhe2048",
+          "detail": {
+            "tls13": {
+              "state": "accepted",
+              "group": "ffdhe2048"
+            },
+            "tls12": {
+              "state": "refused",
+              "bits": null,
+              "cipher": null
+            }
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls13",
+          "grade": "pass",
+          "message": "offered",
+          "detail": {
+            "state": "accepted",
+            "group": "X25519MLKEM768"
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls12",
+          "grade": "info",
+          "message": "offered",
+          "detail": {
+            "state": "accepted",
+            "group": "X25519"
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls11",
+          "grade": "pass",
+          "message": "refused",
+          "detail": {
+            "state": "refused",
+            "reason": "tlsv1 alert protocol version"
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls10",
+          "grade": "pass",
+          "message": "refused",
+          "detail": {
+            "state": "refused",
+            "reason": "tlsv1 alert protocol version"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cipher.negotiated",
+          "grade": "info",
+          "message": "TLS_AES_256_GCM_SHA384 (TLSv1.3)",
+          "detail": {
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "protocol": "TLSv1.3",
+            "aead": true
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.key",
+          "grade": "info",
+          "message": "EC P-256",
+          "detail": {
+            "key_type": "EC",
+            "key_size": 256,
+            "curve": "P-256"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.signature",
+          "grade": "info",
+          "message": "ecdsa-with-SHA256 (no post-quantum option in the WebPKI yet)",
+          "detail": {
+            "algorithm": "ecdsa-with-SHA256",
+            "oid": "1.2.840.10045.4.3.2"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.issuer",
+          "grade": "info",
+          "message": "Test Intermediate CA, web-keycert-audit tests",
+          "detail": {
+            "cn": "Test Intermediate CA",
+            "o": "web-keycert-audit tests"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.expiry",
+          "grade": "pass",
+          "message": "<days> days (2126-11-09)",
+          "detail": {
+            "not_before": "2026-12-03T10:37:34.000Z",
+            "not_after": "2126-11-09T10:37:34.000Z",
+            "days_remaining": "<volatile>"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.name",
+          "grade": "pass",
+          "message": "matches localhost",
+          "detail": {
+            "name": "localhost",
+            "san": [
+              "localhost",
+              "example.test",
+              "127.0.0.1",
+              "0:0:0:0:0:0:0:1"
+            ]
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.chain",
+          "grade": "pass",
+          "message": "valid, issuer Test Intermediate CA",
+          "detail": {
+            "valid": true,
+            "error": null
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.pq",
+          "grade": "info",
+          "message": "not yet possible in the WebPKI",
+          "detail": {
+            "post_quantum_signature": false
+          },
+          "remediation": null
+        },
+        {
+          "id": "http.hsts",
+          "grade": "pass",
+          "message": "max-age=31536000; includeSubDomains",
+          "detail": {
+            "status": 200,
+            "method": "HEAD",
+            "header": "max-age=31536000; includeSubDomains",
+            "location": null,
+            "max_age": 31536000,
+            "include_subdomains": true,
+            "preload": false,
+            "error": null
+          },
+          "remediation": null
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "inputs": [
+        "localhost:<port1>"
+      ],
+      "host": "localhost",
+      "port": "<port1>",
+      "address": "127.0.0.1",
+      "sni": "localhost",
+      "status": "audited",
+      "error": null,
+      "duration_ms": "<volatile>",
+      "verdict": {
+        "pq_kex": false,
+        "worst_grade": "warn"
+      },
+      "negotiated": {
+        "protocol": "TLSv1.3",
+        "group": "X25519",
+        "cipher": "TLS_AES_256_GCM_SHA384"
+      },
+      "certificate": {
+        "subject_cn": "localhost",
+        "san": [
+          "localhost",
+          "example.test",
+          "127.0.0.1",
+          "0:0:0:0:0:0:0:1"
+        ],
+        "issuer": "Test Intermediate CA",
+        "key_type": "EC",
+        "key_size": 256,
+        "curve": "P-256",
+        "signature_algorithm": "ecdsa-with-SHA256",
+        "signature_algorithm_oid": "1.2.840.10045.4.3.2",
+        "not_before": "2026-12-03T10:37:34.000Z",
+        "not_after": "2126-11-09T10:37:34.000Z",
+        "days_remaining": "<volatile>",
+        "chain_valid": true,
+        "chain_error": null,
+        "fingerprint_sha256": "F7:9C:65:11:0B:CA:96:87:0E:CA:05:6D:17:43:1D:64:24:FC:26:15:D2:24:2F:CF:8E:4E:0B:B1:19:54:C6:27"
+      },
+      "findings": [
+        {
+          "id": "kex.browser",
+          "grade": "info",
+          "message": "negotiated X25519",
+          "detail": {
+            "group": "X25519",
+            "protocol": "TLSv1.3"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.pq.x25519mlkem768",
+          "grade": "warn",
+          "message": "not supported",
+          "detail": {
+            "state": "refused",
+            "reason": "ssl/tls alert handshake failure"
+          },
+          "remediation": "Enable X25519MLKEM768 on the server: OpenSSL 3.5 or later (or another TLS library with ML-KEM), with the group in the key exchange list."
+        },
+        {
+          "id": "kex.pq.secp256r1mlkem768",
+          "grade": "info",
+          "message": "not supported",
+          "detail": {
+            "state": "refused",
+            "reason": "ssl/tls alert handshake failure"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.pq.secp384r1mlkem1024",
+          "grade": "info",
+          "message": "not supported",
+          "detail": {
+            "state": "refused",
+            "reason": "ssl/tls alert handshake failure"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.classical",
+          "grade": "info",
+          "message": "X25519 supported; P-256 supported",
+          "detail": {
+            "x25519": "accepted",
+            "p256": "accepted"
+          },
+          "remediation": null
+        },
+        {
+          "id": "kex.ffdhe",
+          "grade": "info",
+          "message": "not supported",
+          "detail": {
+            "tls13": {
+              "state": "refused",
+              "group": null
+            },
+            "tls12": {
+              "state": "refused",
+              "bits": null,
+              "cipher": null
+            }
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls13",
+          "grade": "pass",
+          "message": "offered",
+          "detail": {
+            "state": "accepted",
+            "group": "X25519"
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls12",
+          "grade": "info",
+          "message": "offered",
+          "detail": {
+            "state": "accepted",
+            "group": "X25519"
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls11",
+          "grade": "pass",
+          "message": "refused",
+          "detail": {
+            "state": "refused",
+            "reason": "tlsv1 alert protocol version"
+          },
+          "remediation": null
+        },
+        {
+          "id": "proto.tls10",
+          "grade": "pass",
+          "message": "refused",
+          "detail": {
+            "state": "refused",
+            "reason": "tlsv1 alert protocol version"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cipher.negotiated",
+          "grade": "info",
+          "message": "TLS_AES_256_GCM_SHA384 (TLSv1.3)",
+          "detail": {
+            "cipher": "TLS_AES_256_GCM_SHA384",
+            "protocol": "TLSv1.3",
+            "aead": true
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.key",
+          "grade": "info",
+          "message": "EC P-256",
+          "detail": {
+            "key_type": "EC",
+            "key_size": 256,
+            "curve": "P-256"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.signature",
+          "grade": "info",
+          "message": "ecdsa-with-SHA256 (no post-quantum option in the WebPKI yet)",
+          "detail": {
+            "algorithm": "ecdsa-with-SHA256",
+            "oid": "1.2.840.10045.4.3.2"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.issuer",
+          "grade": "info",
+          "message": "Test Intermediate CA, web-keycert-audit tests",
+          "detail": {
+            "cn": "Test Intermediate CA",
+            "o": "web-keycert-audit tests"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.expiry",
+          "grade": "pass",
+          "message": "<days> days (2126-11-09)",
+          "detail": {
+            "not_before": "2026-12-03T10:37:34.000Z",
+            "not_after": "2126-11-09T10:37:34.000Z",
+            "days_remaining": "<volatile>"
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.name",
+          "grade": "pass",
+          "message": "matches localhost",
+          "detail": {
+            "name": "localhost",
+            "san": [
+              "localhost",
+              "example.test",
+              "127.0.0.1",
+              "0:0:0:0:0:0:0:1"
+            ]
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.chain",
+          "grade": "pass",
+          "message": "valid, issuer Test Intermediate CA",
+          "detail": {
+            "valid": true,
+            "error": null
+          },
+          "remediation": null
+        },
+        {
+          "id": "cert.pq",
+          "grade": "info",
+          "message": "not yet possible in the WebPKI",
+          "detail": {
+            "post_quantum_signature": false
+          },
+          "remediation": null
+        },
+        {
+          "id": "http.hsts",
+          "grade": "warn",
+          "message": "not set (HTTP 200)",
+          "detail": {
+            "status": 200,
+            "method": "HEAD",
+            "header": null,
+            "location": null,
+            "max_age": null,
+            "include_subdomains": false,
+            "preload": false,
+            "error": null
+          },
+          "remediation": "Send Strict-Transport-Security: max-age=31536000; includeSubDomains"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "endpoints": 2,
+    "audited": 2,
+    "errors": 0,
+    "pq_kex_ready": 1,
+    "pq_kex_not_ready": 1,
+    "pq_kex_unknown": 0,
+    "by_worst_grade": {
+      "pass": 1,
+      "warn": 1,
+      "fail": 0
+    },
+    "by_error_code": {}
+  },
+  "exit_code": 1
+}

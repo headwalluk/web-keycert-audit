@@ -32,13 +32,19 @@ export function parseHsts(value: string): HstsPolicy {
 export function gradeHsts(result: HeadResult): Finding {
   let finding: Finding;
   if (!result.ok) {
-    finding = { id: 'http.hsts', grade: 'info', message: `not determined (${result.kind}: ${result.message})`, detail: { error: result.kind }, remediation: null };
+    finding = {
+      id: 'http.hsts',
+      grade: 'info',
+      message: `not determined (${result.kind}: ${result.message})`,
+      detail: { status: null, method: null, header: null, location: null, max_age: null, include_subdomains: false, preload: false, error: result.kind },
+      remediation: null,
+    };
   } else if (result.hsts === null) {
     finding = {
       id: 'http.hsts',
       grade: 'warn',
       message: `not set (HTTP ${result.status})`,
-      detail: { status: result.status, method: result.method, header: null, location: result.location },
+      detail: { status: result.status, method: result.method, header: null, location: result.location, max_age: null, include_subdomains: false, preload: false, error: null },
       remediation: `Send Strict-Transport-Security: ${RECOMMENDED_HSTS}`,
     };
   } else {
@@ -51,6 +57,7 @@ export function gradeHsts(result: HeadResult): Finding {
       max_age: policy.maxAge,
       include_subdomains: policy.includeSubDomains,
       preload: policy.preload,
+      error: null,
     };
     if (policy.maxAge === null || policy.maxAge < ONE_YEAR_SECONDS) {
       finding = { id: 'http.hsts', grade: 'warn', message: `${result.hsts} (max-age under one year)`, detail, remediation: `Send Strict-Transport-Security: ${RECOMMENDED_HSTS}` };

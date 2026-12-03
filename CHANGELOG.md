@@ -20,3 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Certificate checks: key, signature, issuer, expiry, name match, chain, and a
   post-quantum signature placeholder.
 - HSTS check with one HEAD request (GET when HEAD is refused).
+- Text report in the style of ssh-audit, with the post-quantum verdict first in each
+  summary line, and a run summary when more than one endpoint is audited.
+- `--json` (one document) and `--ndjson` (one line per endpoint as it finishes), versioned
+  by `schema_version` 1, with a run-level summary.
+- Exit codes: 0 pass, 1 warn, 2 fail, 3 not audited, 4 usage, 130 interrupted.
+- Inputs that share an endpoint are audited once; `--concurrency` endpoints run at a time.
+- SIGINT / SIGTERM stops new work and keeps finished results.

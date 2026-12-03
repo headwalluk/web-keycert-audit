@@ -1,9 +1,11 @@
+import { planEndpoints, type AuditPlan } from '../audit/plan.js';
 import { ConfigError, loadConfigFromProcess, type Config } from '../config.js';
-import { environmentProblem, readEnvironment } from '../environment.js';
+import { environmentProblem, readEnvironment, type EnvironmentFacts } from '../environment.js';
 import { createLogger } from '../logger.js';
 import { EXIT_CODES, type ExitCode } from './exit-codes.js';
 import { HELP_TEXT } from './help.js';
 import { collectTargets } from './input.js';
+import { runCommand } from './run-command.js';
 import { TOOL_NAME, readToolVersion } from './version.js';
 
 /** Writes one message per line to stderr, prefixed with the tool name. */
@@ -38,9 +40,46 @@ async function runWithConfig(config: Config): Promise<ExitCode> {
     return EXIT_CODES.usage;
   }
 
+  const plan = planEndpoints(collected.entries, { sni: config.sni, connectAddress: config.connectAddress });
+  if (plan.resultCount === 0) {
+    reportProblems(['The --input list has no targets.']);
+    return EXIT_CODES.usage;
+  }
+
+  return runUntilSignalled(config, plan, environment);
+}
+
+/** Runs the audit, turning the first SIGINT or SIGTERM into an abort. */
+async function runUntilSignalled(config: Config, plan: AuditPlan, environment: EnvironmentFacts): Promise<ExitCode> {
   const logger = createLogger({ level: config.logLevel, tag: TOOL_NAME });
-  logger.info('Targets collected', { targets: collected.targets.length, invalid: collected.invalidInputs.length });
-  return EXIT_CODES.pass;
+  logger.info('Planned', { endpoints: plan.endpoints.length, invalid: plan.invalid.length });
+
+  // The first SIGINT or SIGTERM stops new work and keeps finished results; a second one
+  // gets Node's default handling, because these listeners are once-only.
+  const controller = new AbortController();
+  const onSignal = (signal: NodeJS.Signals): void => {
+    logger.warn(`Received ${signal}; stopping after finished endpoints`);
+    controller.abort();
+  };
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+  let exitCode: ExitCode;
+  try {
+    exitCode = await runCommand({
+      config,
+      plan,
+      environment,
+      toolVersion: readToolVersion(),
+      logger,
+      signal: controller.signal,
+      write: (output) => process.stdout.write(output),
+      writeError: (output) => process.stderr.write(output),
+    });
+  } finally {
+    process.removeListener('SIGINT', onSignal);
+    process.removeListener('SIGTERM', onSignal);
+  }
+  return exitCode;
 }
 
 /** Loads configuration and runs; resolves to the exit code. */

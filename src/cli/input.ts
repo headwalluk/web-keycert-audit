@@ -4,15 +4,13 @@ import { parseTarget, readTargetLines, type Target } from '../targets.js';
 
 export const STDIN_PATH = '-';
 
-/** A line from an --input list that couldn't be parsed; audited as an invalid_target error. */
-export interface InvalidInput {
-  input: string;
-  problem: string;
-}
+/** One input in order: a parsed target, or an --input line reported as an invalid_target error. */
+export type InputEntry =
+  | { kind: 'target'; target: Target }
+  | { kind: 'invalid'; input: string; problem: string };
 
 export interface CollectedTargets {
-  targets: Target[];
-  invalidInputs: InvalidInput[];
+  entries: InputEntry[];
   /** Problems with command-line targets or the input file itself: usage errors. */
   usageProblems: string[];
 }
@@ -37,12 +35,12 @@ export async function collectTargets(
   inputPath: string | null,
   stdin: NodeJS.ReadableStream & { isTTY?: boolean },
 ): Promise<CollectedTargets> {
-  const collected: CollectedTargets = { targets: [], invalidInputs: [], usageProblems: [] };
+  const collected: CollectedTargets = { entries: [], usageProblems: [] };
 
   for (const input of commandLineTargets) {
     const parsed = parseTarget(input);
     if (parsed.ok) {
-      collected.targets.push(parsed.target);
+      collected.entries.push({ kind: 'target', target: parsed.target });
     } else {
       collected.usageProblems.push(`Target ${parsed.problem}.`);
     }
@@ -54,9 +52,9 @@ export async function collectTargets(
       for (const line of readTargetLines(listText)) {
         const parsed = parseTarget(line.text);
         if (parsed.ok) {
-          collected.targets.push(parsed.target);
+          collected.entries.push({ kind: 'target', target: parsed.target });
         } else {
-          collected.invalidInputs.push({ input: line.text, problem: `line ${line.lineNumber}: ${parsed.problem}` });
+          collected.entries.push({ kind: 'invalid', input: line.text, problem: `line ${line.lineNumber}: ${parsed.problem}` });
         }
       }
     } catch (error) {

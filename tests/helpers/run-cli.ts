@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const BIN_PATH = fileURLToPath(new URL('../../bin/web-keycert-audit', import.meta.url));
@@ -13,6 +13,8 @@ export interface CliRunOptions {
   /** Extra environment variables, added to a copy of the test process's environment. */
   variables?: Record<string, string>;
   stdin?: string;
+  /** Called with each stdout chunk, e.g. to send a signal part-way through. */
+  onStdout?: (chunk: string, child: ChildProcess) => void;
 }
 
 /** Spawns the built CLI through real pipes and collects its output and exit code. */
@@ -29,6 +31,7 @@ export function runCli(args: string[], options: CliRunOptions = {}): Promise<Cli
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
       stdout += chunk;
+      options.onStdout?.(chunk, child);
     });
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
       stderr += chunk;

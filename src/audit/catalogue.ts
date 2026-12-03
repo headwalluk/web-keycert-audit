@@ -25,7 +25,7 @@ export const FINDING_CATALOGUE = {
   'proto.tls12': { section: 'proto', label: 'TLSv1.2' },
   'proto.tls11': { section: 'proto', label: 'TLSv1.1' },
   'proto.tls10': { section: 'proto', label: 'TLSv1.0' },
-  'cipher.negotiated': { section: 'proto', label: 'cipher' },
+  'cipher.negotiated': { section: 'proto', label: 'negotiated' },
   'cert.key': { section: 'cert', label: 'key' },
   'cert.signature': { section: 'cert', label: 'signature' },
   'cert.issuer': { section: 'cert', label: 'issuer' },

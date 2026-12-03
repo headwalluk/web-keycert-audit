@@ -1,0 +1,54 @@
+import { auditEndpoint, errorResult, type AuditOptions } from './endpoint.js';
+import type { AuditPlan } from './plan.js';
+import type { EndpointResult } from './result.js';
+
+export interface RunOutcome {
+  /** Every finished result, in input order. */
+  results: EndpointResult[];
+  /** True when the signal stopped the run before every endpoint finished. */
+  interrupted: boolean;
+}
+
+/**
+ * Audits every endpoint with at most `concurrency` in flight, calling onResult as each finishes.
+ * Invalid inputs are reported first. Once the signal aborts, no new endpoint starts and
+ * in-flight ones are dropped.
+ */
+export async function runAudit(
+  plan: AuditPlan,
+  options: AuditOptions,
+  concurrency: number,
+  onResult: (result: EndpointResult) => void,
+): Promise<RunOutcome> {
+  const results: EndpointResult[] = [];
+  const record = (result: EndpointResult): void => {
+    results.push(result);
+    onResult(result);
+  };
+
+  for (const entry of plan.invalid) {
+    record(errorResult({ index: entry.index, inputs: [entry.input] }, 'invalid_target', entry.problem, null, 0));
+  }
+
+  // A function, so TypeScript doesn't carry a narrowed `aborted` across each await.
+  const isAborted = (): boolean => options.signal?.aborted === true;
+  let nextEndpoint = 0;
+  const worker = async (): Promise<void> => {
+    while (nextEndpoint < plan.endpoints.length && !isAborted()) {
+      const endpoint = plan.endpoints[nextEndpoint];
+      nextEndpoint += 1;
+      if (endpoint === undefined) {
+        break;
+      }
+      const result = await auditEndpoint(endpoint, options);
+      if (result !== null && !isAborted()) {
+        record(result);
+      }
+    }
+  };
+  const workerCount = Math.min(concurrency, plan.endpoints.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+  results.sort((first, second) => first.index - second.index);
+  return { results, interrupted: results.length < plan.resultCount };
+}
