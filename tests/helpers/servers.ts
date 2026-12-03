@@ -40,6 +40,8 @@ export interface RunningServer {
   requests: string[];
   /** HTTP request targets (path and query) received, in order. */
   urls: string[];
+  /** Host headers received, in order. */
+  hosts: string[];
   close(): Promise<void>;
 }
 
@@ -71,6 +73,7 @@ export async function startTlsServer(options: TestServerOptions = {}): Promise<R
   const certificate = sendsIntermediate ? `${fixture(`${leaf}.crt`)}${fixture('intermediate-ca.crt')}` : fixture(`${leaf}.crt`);
   const requests: string[] = [];
   const urls: string[] = [];
+  const hosts: string[] = [];
   const server = createHttpsServer({
     key: fixture(`${leaf}.key`),
     cert: certificate,
@@ -83,6 +86,7 @@ export async function startTlsServer(options: TestServerOptions = {}): Promise<R
   }, (request, response) => {
     requests.push(request.method ?? '');
     urls.push(request.url ?? '');
+    hosts.push(request.headers.host ?? '');
     if (options.rejectHead === true && request.method === 'HEAD') {
       response.writeHead(405).end();
     } else {
@@ -101,7 +105,7 @@ export async function startTlsServer(options: TestServerOptions = {}): Promise<R
   // Probes disconnect abruptly by design; the server shouldn't treat that as fatal.
   server.on('tlsClientError', (error) => requests.push(`tls-error:${(error as NodeJS.ErrnoException).code ?? 'unknown'}`));
   const port = await listen(server);
-  return { port, requests, urls, close: closer(server, sockets) };
+  return { port, requests, urls, hosts, close: closer(server, sockets) };
 }
 
 export type PlainBehaviour = 'http-reply' | 'banner' | 'silent' | 'close';
@@ -126,7 +130,7 @@ export async function startPlainServer(behaviour: PlainBehaviour): Promise<Runni
     }
   });
   const port = await listen(server);
-  return { port, requests, urls: [], close: closer(server, sockets) };
+  return { port, requests, urls: [], hosts: [], close: closer(server, sockets) };
 }
 
 /** Returns a loopback port with nothing listening on it. */

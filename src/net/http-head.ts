@@ -6,7 +6,7 @@ import { classifyError, errorMessage, type FailureKind } from './classify.js';
 export interface HeadRequest {
   address: string;
   port: number;
-  /** Host name for SNI and the Host header. */
+  /** Name for the Host header. */
   host: string;
   servername: string | null;
   path: string;

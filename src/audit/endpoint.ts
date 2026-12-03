@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import type { Logger } from '../logger.js';
+import { isIpAddress } from '../net/address.js';
 import type { FailureKind } from '../net/classify.js';
 import { requestHeaders, type HeadResult } from '../net/http-head.js';
 import { probe, type Handshake, type ProbeResult } from '../net/probe.js';
@@ -135,7 +136,8 @@ async function auditConnected(
     headers = await requestHeaders({
       address: connection.address,
       port: plan.port,
-      host: plan.sni ?? plan.host,
+      // The target's own name addresses the site; --sni stands in only for an IP target, which has none.
+      host: isIpAddress(plan.host) && plan.sni !== null ? plan.sni : plan.host,
       servername: plan.sni,
       path: plan.path,
       userAgent: options.userAgent,

@@ -266,6 +266,14 @@ describe('auditEndpoint: HSTS', () => {
     }
   });
 
+  test('the Host header is the target name; --sni stands in only for an IP target', async () => {
+    const running = await server();
+    await audit(plan(running.port, { sni: 'example.test' }));
+    await audit(plan(running.port, { host: '127.0.0.1', sni: 'example.test', connectAddress: null }));
+    await audit(plan(running.port, { host: '127.0.0.1', sni: null, connectAddress: null }));
+    assert.deepEqual(running.hosts, [`localhost:${running.port}`, `example.test:${running.port}`, `127.0.0.1:${running.port}`]);
+  });
+
   test('the HSTS request uses the path without the query string', async () => {
     const running = await server();
     await audit(plan(running.port, { path: '/account/' }));

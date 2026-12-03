@@ -33,7 +33,7 @@ line doesn't stop a long run.
 | `--input <file\|->` | Read targets from a file, or from stdin with `-`, one per line. Blank lines and lines starting with `#` are skipped | none |
 | `--json` | Write one JSON document when the run finishes ([JSON output](json-output.md)) | off |
 | `--ndjson` | Write one JSON line per endpoint as it finishes, then a summary line | off |
-| `--sni <name>` | SNI and certificate name to use for every target | the target's host name |
+| `--sni <name>` | SNI and certificate name to use for every target. For an IP target it is also the HSTS request's `Host` header; otherwise that stays the target's name | the target's host name |
 | `--connect <ip>` | Connect to this IPv4 or IPv6 address for every target instead of resolving it, keeping the target's name for SNI and the name check | DNS |
 | `--timeout <seconds>` | Per-connection timeout, 1 to 300; decimals allowed | 10 |
 | `--concurrency <n>` | Endpoints audited at once, 1 to 64. Handshakes to one endpoint are always made one at a time | 4 |
