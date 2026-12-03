@@ -27,3 +27,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exit codes: 0 pass, 1 warn, 2 fail, 3 not audited, 4 usage, 130 interrupted.
 - Inputs that share an endpoint are audited once; `--concurrency` endpoints run at a time.
 - SIGINT / SIGTERM stops new work and keeps finished results.
+- Documentation in `docs/`: getting started, command line, findings, JSON output, and a
+  guide for agents auditing many URLs.
