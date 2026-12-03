@@ -29,10 +29,11 @@ export default typescript.config(
     files: ['src/**/*.ts'],
     ignores: ['src/net/**/*.ts', 'src/environment.ts'],
     rules: {
-      'no-restricted-imports': ['error', {
+      '@typescript-eslint/no-restricted-imports': ['error', {
         paths: NETWORK_MODULES.map((name) => ({
           name,
           message: 'Network access lives in src/net/ only.',
+          allowTypeImports: true,
         })),
       }],
     },
