@@ -14,10 +14,10 @@ export interface RunSummary {
   by_error_code: Partial<Record<EndpointErrorCode, number>>;
 }
 
-/** Counts results by status, PQ verdict, worst grade and error code. */
-export function summarise(results: EndpointResult[]): RunSummary {
-  const summary: RunSummary = {
-    endpoints: results.length,
+/** A summary with every count at zero. */
+export function emptySummary(): RunSummary {
+  return {
+    endpoints: 0,
     audited: 0,
     errors: 0,
     pq_kex_ready: 0,
@@ -26,12 +26,15 @@ export function summarise(results: EndpointResult[]): RunSummary {
     by_worst_grade: { pass: 0, warn: 0, fail: 0 },
     by_error_code: {},
   };
-  for (const result of results) {
-    if (result.status === 'error' && result.error !== null) {
-      summary.errors += 1;
-      summary.by_error_code[result.error.code] = (summary.by_error_code[result.error.code] ?? 0) + 1;
-      continue;
-    }
+}
+
+/** Adds one result to a running summary, in place. */
+export function addToSummary(summary: RunSummary, result: EndpointResult): void {
+  summary.endpoints += 1;
+  if (result.status === 'error' && result.error !== null) {
+    summary.errors += 1;
+    summary.by_error_code[result.error.code] = (summary.by_error_code[result.error.code] ?? 0) + 1;
+  } else {
     summary.audited += 1;
     if (result.verdict.pq_kex === true) {
       summary.pq_kex_ready += 1;
@@ -43,6 +46,14 @@ export function summarise(results: EndpointResult[]): RunSummary {
     if (result.verdict.worst_grade !== null) {
       summary.by_worst_grade[result.verdict.worst_grade] += 1;
     }
+  }
+}
+
+/** Counts results by status, PQ verdict, worst grade and error code. */
+export function summarise(results: EndpointResult[]): RunSummary {
+  const summary = emptySummary();
+  for (const result of results) {
+    addToSummary(summary, result);
   }
   return summary;
 }

@@ -1,7 +1,7 @@
 import type { AuditPlan } from '../audit/plan.js';
 import type { EndpointResult } from '../audit/result.js';
 import { runAudit } from '../audit/run.js';
-import { exitCodeFor, summarise } from '../audit/summary.js';
+import { exitCodeFor } from '../audit/summary.js';
 import type { Config } from '../config.js';
 import type { EnvironmentFacts } from '../environment.js';
 import type { Logger } from '../logger.js';
@@ -19,6 +19,8 @@ export interface RunContext {
   logger: Logger;
   signal: AbortSignal;
   write: (text: string) => void;
+  /** Resolves once stdout can take more, or at once if it already can. */
+  drained: () => Promise<void>;
   writeError: (text: string) => void;
 }
 
@@ -30,13 +32,19 @@ export async function runCommand(context: RunContext): Promise<ExitCode> {
   const header = runHeader(config, tool, startedAt);
   const textOptions = { colour: config.colour, toolName: TOOL_NAME, toolVersion: context.toolVersion };
 
-  const textEmitter = createOrderedEmitter<EndpointResult>((result) => write(renderEndpoint(result, textOptions)));
-  let onResult: (result: EndpointResult) => void;
+  const textEmitter = createOrderedEmitter<string>(write);
+  let onResult: (result: EndpointResult) => void | Promise<void>;
   if (config.output === 'ndjson') {
     write(renderRunLine(header));
-    onResult = (result) => write(renderEndpointLine(result));
+    onResult = async (result) => {
+      write(renderEndpointLine(result));
+      await context.drained();
+    };
   } else if (config.output === 'text') {
-    onResult = (result) => textEmitter.push(result.index, result);
+    onResult = async (result) => {
+      textEmitter.push(result.index, renderEndpoint(result, textOptions));
+      await context.drained();
+    };
   } else {
     // The JSON document is written once, at the end.
     onResult = (result) => context.logger.debug('Endpoint finished', { index: result.index });
@@ -50,9 +58,9 @@ export async function runCommand(context: RunContext): Promise<ExitCode> {
     now: () => new Date(),
     logger: context.logger,
     signal: context.signal,
-  }, config.concurrency, onResult);
+  }, { concurrency: config.concurrency, retainResults: config.output === 'json', onResult });
 
-  const summary = summarise(outcome.results);
+  const summary = outcome.summary;
   const exitCode = outcome.interrupted ? EXIT_CODES.interrupted : exitCodeFor(summary);
   const footer: RunFooter = { finished_at: new Date().toISOString(), interrupted: outcome.interrupted, summary, exit_code: exitCode };
 
@@ -67,7 +75,7 @@ export async function runCommand(context: RunContext): Promise<ExitCode> {
     // A single endpoint's text report already ends with its own summary line.
   }
   if (outcome.interrupted) {
-    context.writeError(`${TOOL_NAME}: interrupted; ${outcome.results.length} of ${plan.resultCount} endpoints finished.\n`);
+    context.writeError(`${TOOL_NAME}: interrupted; ${summary.endpoints} of ${plan.resultCount} endpoints finished.\n`);
   }
   return exitCode;
 }
