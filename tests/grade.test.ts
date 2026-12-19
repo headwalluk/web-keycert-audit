@@ -22,6 +22,15 @@ describe('parseHsts', () => {
     assert.equal(parseHsts('max-age=31536000; ; unknown="a;b"').problem, null);
   });
 
+  test('a max-age beyond the safe integer range is capped, so JSON keeps a number', () => {
+    assert.equal(parseHsts(`max-age=${Number.MAX_SAFE_INTEGER}`).maxAge, Number.MAX_SAFE_INTEGER);
+    for (const digits of [17, 310]) {
+      const policy = parseHsts(`max-age=${'9'.repeat(digits)}`);
+      assert.equal(policy.problem, null);
+      assert.equal(JSON.stringify(policy.maxAge), '9007199254740991');
+    }
+  });
+
   test('any problem makes the whole header invalid', () => {
     const cases: [string, RegExp][] = [
       ['max-age=one-year', /not a number/],

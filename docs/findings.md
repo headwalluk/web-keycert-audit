@@ -245,4 +245,5 @@ the name, no request is sent: browsers ignore HSTS on such connections (RFC 6797
 
 - `detail`: `{ status, method, header, location, max_age, include_subdomains, preload, error }`.
   Every key is always present; `error` is the failure kind when the request failed,
-  otherwise `null`
+  otherwise `null`. `max_age` is capped at 9007199254740991 (the largest integer JSON
+  consumers can rely on); `header` has the value as sent

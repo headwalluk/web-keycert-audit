@@ -5,6 +5,7 @@ const ONE_YEAR_SECONDS = 31_536_000;
 const RECOMMENDED_HSTS = `max-age=${ONE_YEAR_SECONDS}; includeSubDomains`;
 
 export interface HstsPolicy {
+  /** Seconds, capped at Number.MAX_SAFE_INTEGER. */
   maxAge: number | null;
   includeSubDomains: boolean;
   preload: boolean;
@@ -79,7 +80,8 @@ export function parseHsts(value: string): HstsPolicy {
     } else if (VALUELESS_DIRECTIVES.has(name) && valueText !== null) {
       problem = `${name} takes no value`;
     } else if (name === 'max-age') {
-      maxAge = Number(directiveValue);
+      // RFC 6797 sets no upper limit; a long enough value would parse as Infinity, which JSON writes as null.
+      maxAge = Math.min(Number(directiveValue), Number.MAX_SAFE_INTEGER);
     }
     if (problem !== null) {
       break;
