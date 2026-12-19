@@ -51,14 +51,32 @@ describe('redactCredentials', () => {
     assert.equal(redactCredentials('ftp://user@example.com/'), 'ftp://[credentials removed]@example.com/');
   });
 
-  test('an @ in the path or query is left alone', () => {
-    assert.equal(redactCredentials('https://example.com/@team?mail=a@example.org'), 'https://example.com/@team?mail=a@example.org');
+  test('a password containing @ or spaces is removed whole', () => {
+    assert.equal(redactCredentials('https://admin:s3@cret@example.com/path'), 'https://[credentials removed]@example.com/path');
+    assert.equal(redactCredentials('https://admin:s3 cret@example.com'), 'https://[credentials removed]@example.com');
   });
 
-  test('a rejected target never repeats its password', () => {
-    const result = parseTarget('https://admin:s3cret@example.com/');
-    assert.equal(result.ok, false);
-    assert.equal(result.ok ? '' : result.problem.includes('s3cret'), false);
+  test('a target is hidden when an @ could belong to credentials or to the path', () => {
+    for (const input of ['https:///admin:s3cret@example.com', 'https://admin:s3/cret@example.com', 'https://admin:s3@x/cret@example.com', 'https://admin:s3cret%40example.com']) {
+      assert.equal(redactCredentials(input), '[target hidden: may contain credentials]', input);
+    }
+  });
+
+  test('a target without an @ is left alone', () => {
+    assert.equal(redactCredentials('ftp://example.com/a?b=c'), 'ftp://example.com/a?b=c');
+  });
+
+  test('a rejected target never repeats any part of its password', () => {
+    const separators = ['', '@', ' ', '/', '\\', '?', '#', ':', '%40', '\t'];
+    for (const scheme of ['https://', 'https:///', 'ftp://', '']) {
+      for (const separator of separators) {
+        const input = `${scheme}admin:FIRST${separator}SECOND@example.com/path`;
+        const result = parseTarget(input);
+        if (!result.ok) {
+          assert.doesNotMatch(`${result.problem} ${redactCredentials(input)}`, /FIRST|SECOND/, input);
+        }
+      }
+    }
   });
 });
 

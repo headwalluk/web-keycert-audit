@@ -16,7 +16,10 @@ web-keycert-audit [options] --input <file|->
 | IPv4 | `192.0.2.10` | No SNI is sent unless `--sni` is given |
 | IPv6 | `2001:db8::1`, `[2001:db8::1]:8443` | Brackets are needed to give a port |
 
-URLs with credentials (`https://user:pass@…`) and other schemes are rejected.
+URLs with credentials (`https://user:pass@…`) and other schemes are rejected. Credentials
+are never repeated in messages or output: they are replaced with `[credentials removed]`, or
+the whole target with `[target hidden: may contain credentials]` when they can't be told
+apart from the rest. The line number still identifies an `--input` line.
 
 Targets on the command line come first, then those from `--input`. Targets that resolve
 to the same **endpoint** (host, port, SNI and connect address) are audited once, and the

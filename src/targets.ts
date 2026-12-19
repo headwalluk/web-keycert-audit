@@ -23,13 +23,21 @@ export interface InputLine {
   text: string;
 }
 
-/** Userinfo in a URL or bare host: everything before an '@' that precedes the first '/', '?' or '#'. */
-const USERINFO_PATTERN = /^((?:[a-z][a-z0-9+.-]*:\/\/)?)[^/?#@\s]*@/i;
+/** A target whose userinfo can be cut out safely: its last '@' comes before any '/', '\', '?' or '#'. */
+const USERINFO_PATTERN = /^((?:[a-z][a-z0-9+.-]*:\/\/)?)[^/\\?#]*@([^@]*)$/i;
+const AT_SIGN_PATTERN = /@|%40/i;
 const REDACTED_USERINFO = '[credentials removed]';
+const HIDDEN_TARGET = '[target hidden: may contain credentials]';
 
-/** Replaces any user name and password in a target with a placeholder, so it can be shown or stored. */
+/** Makes a rejected target safe to show or store: credentials are cut out, or the whole text is hidden when an '@' is ambiguous. */
 export function redactCredentials(text: string): string {
-  return text.replace(USERINFO_PATTERN, `$1${REDACTED_USERINFO}@`);
+  let shown = text;
+  if (USERINFO_PATTERN.test(text)) {
+    shown = text.replace(USERINFO_PATTERN, `$1${REDACTED_USERINFO}@$2`);
+  } else if (AT_SIGN_PATTERN.test(text)) {
+    shown = HIDDEN_TARGET;
+  }
+  return shown;
 }
 
 /** Parses one target: https://host[:port][/path], http://…, host, host:port or an IPv6 literal. */
