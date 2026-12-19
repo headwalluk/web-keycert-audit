@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A rejected target no longer repeats any of its password. One containing `@`, a space or
   `/`, or a URL with three slashes, could leave some or all of it in error messages and in
   the JSON `inputs`. The whole target is hidden when it can't be redacted safely.
+- A URL with one slash or backslashes after the scheme (`https:/user:pass@example.com`) is
+  rejected. It was read as a host named `https`, with the rest, credentials included, as
+  the path to request.
 
 ## [1.0.0] - 2026-12-03
 

@@ -42,6 +42,17 @@ describe('parseTarget', () => {
       assert.equal(result.ok, false, `expected ${input} to be rejected`);
     }
   });
+
+  test('a scheme without two forward slashes is rejected rather than read as a host name', () => {
+    for (const input of ['https:/example.com', 'https:/admin:s3cret@example.com', 'https:\\\\admin:s3cret@example.com', 'https:/\\example.com', 'HTTP:/example.com', 'ftp:/example.com']) {
+      const result = parseTarget(input);
+      assert.equal(result.ok, false, `expected ${input} to be rejected`);
+      assert.match(result.ok ? '' : result.problem, /two forward slashes/);
+      assert.doesNotMatch(result.ok ? '' : result.problem, /s3cret/);
+    }
+    assert.equal(parsed('https:8443').host, 'https');
+    assert.equal(parsed('example.com:/about').host, 'example.com');
+  });
 });
 
 describe('redactCredentials', () => {

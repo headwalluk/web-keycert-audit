@@ -23,6 +23,8 @@ export interface InputLine {
   text: string;
 }
 
+/** A scheme followed by one slash or a backslash; as a bare host it would be read as a host named "https". */
+const MALFORMED_SCHEME_PATTERN = /^[a-z][a-z0-9+-]*:(?:\/(?!\/)|\\)/i;
 /** A target whose userinfo can be cut out safely: its last '@' comes before any '/', '\', '?' or '#'. */
 const USERINFO_PATTERN = /^((?:[a-z][a-z0-9+.-]*:\/\/)?)[^/\\?#]*@([^@]*)$/i;
 const AT_SIGN_PATTERN = /@|%40/i;
@@ -59,7 +61,9 @@ export function parseTarget(input: string): TargetParse {
 
   const url = URL.canParse(urlText) ? new URL(urlText) : null;
   let result: TargetParse;
-  if (url === null) {
+  if (MALFORMED_SCHEME_PATTERN.test(text)) {
+    result = { ok: false, problem: `"${shown}" needs two forward slashes after the scheme, as in https://example.com` };
+  } else if (url === null) {
     result = { ok: false, problem: `"${shown}" isn't a host name or URL` };
   } else if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     result = { ok: false, problem: `"${shown}" uses ${url.protocol.slice(0, -1)}://; only https:// and http:// are audited` };
