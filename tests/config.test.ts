@@ -91,6 +91,22 @@ describe('loadConfig', () => {
     assert.equal(config.sni, 'www.example.com');
   });
 
+  test('--sni and --input do not take the next flag as their value', () => {
+    assert.match(problemsFor(inputs(['--sni', '--no-http', 'example.com'])).join(), /--sni must be a DNS name; got "--no-http"/);
+    assert.match(problemsFor(inputs(['--input', '--no-http'])).join(), /--input needs a file name/);
+    assert.equal(loadConfig(inputs(['--input', '-'])).inputPath, '-');
+    assert.equal(loadConfig(inputs(['--input', './-list.txt'])).inputPath, './-list.txt');
+  });
+
+  test('--sni labels follow DNS name rules', () => {
+    for (const name of ['-bad.example', 'bad-.example', 'a..b', '.example.com', '.', 'under_score.example', `${'a'.repeat(64)}.example`, `${'a.'.repeat(127)}`]) {
+      assert.equal(problemsFor(inputs([`--sni=${name}`, 'example.com'])).length, 1, name);
+    }
+    for (const name of ['localhost', 'a.example', 'xn--bcher-kva.example', '1.example', 'www.example.com.']) {
+      assert.equal(loadConfig(inputs(['--sni', name, 'example.com'])).sni, name);
+    }
+  });
+
   test('a string option without a value and a boolean option with one are both problems', () => {
     const problems = problemsFor(inputs(['example.com', '--json=yes', '--timeout']));
     assert.equal(problems.length, 2);

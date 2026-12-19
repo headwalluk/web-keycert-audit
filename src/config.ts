@@ -60,6 +60,9 @@ const DEFAULT_CONCURRENCY = 4;
 const MAX_CONCURRENCY = 64;
 const MS_PER_SECOND = 1000;
 const LOG_LEVELS = ['warn', 'info', 'debug'] as const;
+const MAX_DNS_NAME_LENGTH = 253;
+/** Dot-separated labels of 1 to 63 letters, digits and inner hyphens, with an optional trailing dot. */
+const DNS_NAME_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.?$/i;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const OPTION_DEFINITIONS = {
@@ -207,12 +210,16 @@ export function loadConfig(inputs: ConfigInputs): Config {
   const logLevel = reader.choice('WEB_KEYCERT_AUDIT_LOG_LEVEL', environmentValue(variables, 'WEB_KEYCERT_AUDIT_LOG_LEVEL'), LOG_LEVELS, 'warn');
 
   const inputPath = values.input === undefined ? null : reader.text('--input', values.input);
+  // parseArgs takes the next argument as the value even when it is a flag; '-' alone means stdin.
+  if (inputPath !== null && inputPath.startsWith('-') && inputPath !== '-') {
+    reader.problems.push(`--input needs a file name or -; got "${inputPath}". For a file whose name starts with a hyphen, use "./${inputPath}".`);
+  }
   const sni = values.sni === undefined ? null : reader.text('--sni', values.sni);
   const connectAddress = values.connect === undefined ? null : reader.text('--connect', values.connect);
   if (connectAddress !== null && !isIpAddress(connectAddress)) {
     reader.problems.push(`--connect must be an IPv4 or IPv6 address; got "${connectAddress}".`);
   }
-  if (sni !== null && (isIpAddress(sni) || !/^[A-Za-z0-9.-]+$/.test(sni))) {
+  if (sni !== null && (isIpAddress(sni) || sni.length > MAX_DNS_NAME_LENGTH || !DNS_NAME_PATTERN.test(sni))) {
     reader.problems.push(`--sni must be a DNS name; got "${sni}".`);
   }
 

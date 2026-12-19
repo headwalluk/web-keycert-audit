@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rejected. It was read as a host named `https`, with the rest, credentials included, as
   the path to request.
 
+### Fixed
+
+- `--sni` must be a valid DNS name, and neither it nor `--input` takes the next flag as its
+  value. `--sni --no-http example.com` used `--no-http` as the name and left HTTP on.
+
 ## [1.0.0] - 2026-12-03
 
 ### Added
