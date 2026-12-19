@@ -1,5 +1,5 @@
 import { request as httpsRequest, type RequestOptions } from 'node:https';
-import type { IncomingMessage } from 'node:http';
+import type { ClientRequest, IncomingMessage } from 'node:http';
 import { isIpAddress } from './address.js';
 import { classifyError, errorMessage, type FailureKind } from './classify.js';
 
@@ -38,14 +38,17 @@ function headerValue(response: IncomingMessage, name: string): string | null {
 function send(method: 'HEAD' | 'GET', request: HeadRequest): Promise<HeadResult> {
   return new Promise((resolve) => {
     let isSettled = false;
+    let outgoing: ClientRequest | null = null;
     const finish = (result: HeadResult): void => {
       if (!isSettled) {
         isSettled = true;
         clearTimeout(timer);
-        outgoing.destroy();
+        outgoing?.destroy();
         resolve(result);
       }
     };
+    const fail = (error: unknown): void => finish({ ok: false, kind: classifyError(error), message: errorMessage(error) });
+    const timer = setTimeout(() => finish({ ok: false, kind: 'timeout', message: `no response within ${request.timeoutMs} ms` }), request.timeoutMs);
     const servername = request.servername !== null && !isIpAddress(request.servername) ? request.servername : undefined;
     const options: RequestOptions = {
       host: request.address,
@@ -65,18 +68,22 @@ function send(method: 'HEAD' | 'GET', request: HeadRequest): Promise<HeadResult>
       ...(request.ca === undefined ? {} : { ca: request.ca }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     };
-    const outgoing = httpsRequest(options, (response) => {
-      finish({
-        ok: true,
-        method,
-        status: response.statusCode ?? 0,
-        hsts: headerValue(response, 'strict-transport-security'),
-        location: headerValue(response, 'location'),
+    try {
+      outgoing = httpsRequest(options, (response) => {
+        finish({
+          ok: true,
+          method,
+          status: response.statusCode ?? 0,
+          hsts: headerValue(response, 'strict-transport-security'),
+          location: headerValue(response, 'location'),
+        });
       });
-    });
-    const timer = setTimeout(() => finish({ ok: false, kind: 'timeout', message: `no response within ${request.timeoutMs} ms` }), request.timeoutMs);
-    outgoing.on('error', (error) => finish({ ok: false, kind: classifyError(error), message: errorMessage(error) }));
-    outgoing.end();
+      outgoing.on('error', fail);
+      outgoing.end();
+    } catch (error) {
+      // Bad options (an invalid path or header value) throw before anything is sent.
+      fail(error);
+    }
   });
 }
 

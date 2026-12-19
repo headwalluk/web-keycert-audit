@@ -30,6 +30,9 @@ const CODE_KINDS: Record<string, FailureKind> = {
   ERR_TLS_INVALID_PROTOCOL_VERSION: 'local',
   ERR_TLS_PROTOCOL_VERSION_CONFLICT: 'local',
   ERR_INVALID_ARG_VALUE: 'local',
+  // Node refused to build the HTTP request.
+  ERR_INVALID_CHAR: 'local',
+  ERR_UNESCAPED_CHARACTERS: 'local',
   ABORT_ERR: 'aborted',
 };
 
